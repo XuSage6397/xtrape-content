@@ -146,18 +146,32 @@ public class ListSortUtils {
      * @throws Exception
      */
     public static Object forceGetFieldValue(Object obj, String fieldName) throws Exception {
-        Field field = obj.getClass().getField(fieldName);
-        Object object = null;
+        Field field = getFieldFromClassHierarchy(obj.getClass(), fieldName);
+        if (field == null) {
+            throw new NoSuchFieldException(fieldName);
+        }
+        Object object;
         boolean accessible = field.isAccessible();
         if (!accessible) {
             // 如果是private,protected修饰的属性，需要修改为可以访问的
             field.setAccessible(true);
-            object = field.get(obj);
-            // 还原private,protected属性的访问性质
-            field.setAccessible(accessible);
-            return object;
         }
         object = field.get(obj);
+        if (!accessible) {
+            // 还原private,protected属性的访问性质
+            field.setAccessible(false);
+        }
         return object;
+    }
+
+    private static Field getFieldFromClassHierarchy(Class<?> clazz, String fieldName) {
+        while (clazz != null) {
+            try {
+                return clazz.getDeclaredField(fieldName);
+            } catch (NoSuchFieldException e) {
+                clazz = clazz.getSuperclass();
+            }
+        }
+        return null;
     }
 }
